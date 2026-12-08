@@ -262,7 +262,37 @@
     }).catch(function (err) { toast("Ошибка: " + err.message); });
   }
 
-  // ------------------------------------------------------------------ settings
+  function wosbIdLogin() {
+    var email = $("wosbEmail").value.trim();
+    var password = $("wosbPassword").value;
+    var url = ($("serverUrl").value || DEFAULT_URL).trim().replace(/\/+$/, "");
+    var status = $("wosbLoginStatus");
+    if (!email || !password) { status.textContent = "Укажите email и пароль WOSB ID."; return; }
+    status.textContent = "Входим…";
+    fetch(url + "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ login: email, password: password, client_type: "mobile" })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok || !data.ok || !data.token) throw new Error(data.error || ("HTTP " + res.status));
+        return data;
+      });
+    }).then(function (data) {
+      state.url = url;
+      state.key = data.token;
+      localStorage.setItem(LS.url, url);
+      localStorage.setItem(LS.key, data.token);
+      $("apiKey").value = data.token;
+      $("wosbPassword").value = "";
+      status.textContent = "Вошли как " + (data.email || email);
+      setConnected(false, "Проверка…");
+      fetchFeed(true).then(startPolling);
+    }).catch(function (err) {
+      status.textContent = "Ошибка: " + err.message;
+    });
+  }
+
   function openSettings() {
     $("serverUrl").value = state.url;
     $("apiKey").value = state.key;
@@ -312,6 +342,7 @@
     if (e.target === $("settingsModal")) closeSettings();
   });
   $("saveSettingsBtn").addEventListener("click", saveSettings);
+  $("wosbLoginBtn").addEventListener("click", wosbIdLogin);
   $("refreshBtn").addEventListener("click", function () { fetchFeed(false); });
   $("clearBtn").addEventListener("click", clearFeed);
   $("toggleKeyBtn").addEventListener("click", function () {

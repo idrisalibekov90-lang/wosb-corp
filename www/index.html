@@ -47,6 +47,11 @@
         <input id="apiKey" type="password" placeholder="wosb-api//..." spellcheck="false" autocomplete="off">
         <button class="icon-btn" id="toggleKeyBtn" aria-label="Показать ключ">👁</button>
       </div>
+      <label class="field-label">WOSB ID (email и пароль)</label>
+      <input id="wosbEmail" type="text" inputmode="email" placeholder="you@gmail.com" autocomplete="username">
+      <input id="wosbPassword" type="password" placeholder="Пароль WOSB ID" autocomplete="current-password" style="margin-top:6px;">
+      <button class="ghost" id="wosbLoginBtn" style="margin-top:8px;">Войти по WOSB ID</button>
+      <div class="settings-status" id="wosbLoginStatus"></div>
       <label class="switch-row">
         <input type="checkbox" id="autoRefresh">
         <span class="switch"></span>
