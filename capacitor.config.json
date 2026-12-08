@@ -1,0 +1,8 @@
+{
+  "appId": "ci.us.wosb.corp",
+  "appName": "WOSB CORP",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

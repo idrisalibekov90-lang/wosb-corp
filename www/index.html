@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1117">
+  <title>WOSB CORP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">WOSB<span>CORP</span></div>
+    <div class="conn" id="conn">
+      <i></i><span id="connText">Нет связи</span>
+    </div>
+    <div class="header-actions">
+      <button id="refreshBtn" class="icon-btn" title="Обновить" aria-label="Обновить">⟳</button>
+      <button id="settingsBtn" class="icon-btn" title="Настройки" aria-label="Настройки">⚙</button>
+    </div>
+  </header>
+
+  <main class="feed" id="feed"></main>
+
+  <div class="empty" id="empty">
+    <div class="empty-icon">◈</div>
+    <div class="empty-title">WOSB CORP</div>
+    <div class="empty-text" id="emptyText">Подключитесь к серверу по API-ключу, чтобы принимать отчёты.</div>
+    <button class="primary" id="emptyConnectBtn">Подключиться</button>
+  </div>
+
+  <div class="bottom-bar" id="bottomBar" hidden>
+    <button class="ghost" id="clearBtn">Очистить ленту</button>
+    <span class="muted tiny" id="feedInfo"></span>
+  </div>
+
+  <!-- Настройки / подключение -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Настройки подключения</h2>
+        <button class="icon-btn" id="closeSettingsBtn" aria-label="Закрыть">✕</button>
+      </div>
+      <label class="field-label" for="serverUrl">URL сервера</label>
+      <input id="serverUrl" type="text" inputmode="url" placeholder="https://ai.wosb-chat.us.ci" spellcheck="false">
+      <label class="field-label" for="apiKey">API-ключ пользователя (wosb-api//…)</label>
+      <div class="key-row">
+        <input id="apiKey" type="password" placeholder="wosb-api//..." spellcheck="false" autocomplete="off">
+        <button class="icon-btn" id="toggleKeyBtn" aria-label="Показать ключ">👁</button>
+      </div>
+      <label class="switch-row">
+        <input type="checkbox" id="autoRefresh">
+        <span class="switch"></span>
+        <span>Автообновление раз в 5 секунд</span>
+      </label>
+      <div class="settings-status" id="settingsStatus"></div>
+      <div class="modal-actions">
+        <button class="ghost" id="cancelSettingsBtn">Отмена</button>
+        <button class="primary" id="saveSettingsBtn">Сохранить и проверить связь</button>
+      </div>
+      <div class="hint">Ключ создаётся в профиле на ai.wosb-chat.us.ci. Отчёты отправляет WOSB Code на ПК.</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
