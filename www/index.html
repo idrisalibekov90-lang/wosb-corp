@@ -24,7 +24,7 @@
   <div class="empty" id="empty">
     <div class="empty-icon">◈</div>
     <div class="empty-title">WOSB CORP</div>
-    <div class="empty-text" id="emptyText">Подключитесь к серверу по API-ключу, чтобы принимать отчёты.</div>
+    <div class="empty-text" id="emptyText">Войдите по WOSB ID в настройках, чтобы принимать отчёты.</div>
     <button class="primary" id="emptyConnectBtn">Подключиться</button>
   </div>
 
@@ -42,13 +42,14 @@
       </div>
       <label class="field-label" for="serverUrl">URL сервера</label>
       <input id="serverUrl" type="text" inputmode="url" placeholder="https://ai.wosb-chat.us.ci" spellcheck="false">
-      <label class="field-label" for="apiKey">API-ключ пользователя (wosb-api//…)</label>
+      <label class="field-label" for="apiKey">Старый API-ключ пользователя (wosb-api//…)</label>
       <div class="key-row">
         <input id="apiKey" type="password" placeholder="wosb-api//..." spellcheck="false" autocomplete="off">
         <button class="icon-btn" id="toggleKeyBtn" aria-label="Показать ключ">👁</button>
       </div>
-      <label class="field-label">WOSB ID (email и пароль)</label>
-      <input id="wosbEmail" type="text" inputmode="email" placeholder="you@gmail.com" autocomplete="username">
+      <div class="settings-status">Старый API-ключ работает только после привязки WOSB ID.</div>
+      <label class="field-label">WOSB ID (email/имя и пароль)</label>
+      <input id="wosbEmail" type="text" placeholder="you@gmail.com или имя" autocomplete="username">
       <input id="wosbPassword" type="password" placeholder="Пароль WOSB ID" autocomplete="current-password" style="margin-top:6px;">
       <button class="ghost" id="wosbLoginBtn" style="margin-top:8px;">Войти по WOSB ID</button>
       <div class="settings-status" id="wosbLoginStatus"></div>
@@ -62,7 +63,7 @@
         <button class="ghost" id="cancelSettingsBtn">Отмена</button>
         <button class="primary" id="saveSettingsBtn">Сохранить и проверить связь</button>
       </div>
-      <div class="hint">Ключ создаётся в профиле на ai.wosb-chat.us.ci. Отчёты отправляет WOSB Code на ПК.</div>
+      <div class="hint">Нет WOSB ID? Зарегистрируйтесь на ai.wosb-chat.us.ci/auth: сначала email и пароль, затем имя пользователя. Отчёты отправляет WOSB Code на ПК.</div>
     </div>
   </div>
 

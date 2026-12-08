@@ -2,12 +2,13 @@
   "use strict";
 
   var DEFAULT_URL = "https://ai.wosb-chat.us.ci";
-  var LS = { url: "wosb_corp_url", key: "wosb_corp_key", auto: "wosb_corp_auto" };
+  var LS = { url: "wosb_corp_url", key: "wosb_corp_key", email: "wosb_corp_email", auto: "wosb_corp_auto" };
   var STATUS = { done: "Готово", error: "Ошибка", running: "В работе", info: "Инфо" };
 
   var state = {
     url: localStorage.getItem(LS.url) || DEFAULT_URL,
     key: localStorage.getItem(LS.key) || "",
+    email: localStorage.getItem(LS.email) || "",
     auto: localStorage.getItem(LS.auto) !== "0",
     lastId: 0,
     items: [],
@@ -189,10 +190,10 @@
     $("bottomBar").hidden = !state.key;
     if (hasItems) return;
     if (!state.key) {
-      $("emptyText").textContent = "Подключитесь к серверу по API-ключу, чтобы принимать отчёты.";
+      $("emptyText").textContent = "Войдите по WOSB ID в настройках, чтобы принимать отчёты.";
       $("emptyConnectBtn").hidden = false;
     } else if (!state.connected) {
-      $("emptyText").textContent = "Нет связи с сервером. Проверьте ключ и адрес в настройках.";
+      $("emptyText").textContent = "Нет связи с сервером. Проверьте WOSB ID, ключ и адрес в настройках.";
       $("emptyConnectBtn").hidden = false;
     } else {
       $("emptyText").textContent = "Ожидание отчётов от десктопного ИИ-агента WOSB Code...";
@@ -281,15 +282,42 @@
     }).then(function (data) {
       state.url = url;
       state.key = data.token;
+      state.email = data.email || email;
       localStorage.setItem(LS.url, url);
       localStorage.setItem(LS.key, data.token);
+      localStorage.setItem(LS.email, state.email);
       $("apiKey").value = data.token;
+      $("wosbEmail").value = state.email;
       $("wosbPassword").value = "";
-      status.textContent = "Вошли как " + (data.email || email);
+      status.textContent = "Вошли как " + state.email;
       setConnected(false, "Проверка…");
       fetchFeed(true).then(startPolling);
     }).catch(function (err) {
       status.textContent = "Ошибка: " + err.message;
+    });
+  }
+
+  function checkWosbSession() {
+    var status = $("wosbLoginStatus");
+    if (!state.key) {
+      $("wosbEmail").value = state.email || "";
+      status.textContent = "WOSB ID не привязан — войдите по email или имени.";
+      return;
+    }
+    status.textContent = "Проверяем WOSB ID…";
+    api("/api/auth/me").then(function (data) {
+      var hasWosb = data.has_wosb_id;
+      if (hasWosb === undefined) hasWosb = String(data.email || "").indexOf("@") > 0;
+      if (!hasWosb) {
+        status.textContent = "Аккаунт без WOSB ID. Привяжите email на сайте ai.wosb-chat.us.ci.";
+        return;
+      }
+      state.email = data.email || state.email || "";
+      if (state.email) localStorage.setItem(LS.email, state.email);
+      $("wosbEmail").value = state.email;
+      status.textContent = "Вошли как " + (state.email || "WOSB ID");
+    }).catch(function (err) {
+      status.textContent = "Сессия WOSB ID не активна: " + err.message;
     });
   }
 
@@ -300,6 +328,7 @@
     $("settingsStatus").textContent = "";
     $("settingsStatus").className = "settings-status";
     $("settingsModal").classList.add("open");
+    checkWosbSession();
   }
 
   function closeSettings() { $("settingsModal").classList.remove("open"); }
@@ -322,6 +351,7 @@
     localStorage.setItem(LS.key, key);
     localStorage.setItem(LS.auto, state.auto ? "1" : "0");
     settingsStatus("Проверяем связь…");
+    checkWosbSession();
     fetchFeed(true).then(function () {
       if (state.connected) {
         settingsStatus("Связь есть, ключ принят.", true);
