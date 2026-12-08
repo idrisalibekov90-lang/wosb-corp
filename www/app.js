@@ -65,6 +65,54 @@
     return new Date(n * 1000).toLocaleString("ru-RU");
   }
 
+  function safeName(name) {
+    return String(name || "file").replace(/[^\w.\-]+/g, "_");
+  }
+
+  function reportMarkdown(item) {
+    var lines = ["# " + (item.title || "Отчёт WOSB Code"), ""];
+    lines.push("- Статус: " + (STATUS[item.status] || item.status || "info"));
+    if (item.model) lines.push("- Модель: " + item.model);
+    if (item.workdir) lines.push("- Папка: " + item.workdir);
+    var when = formatTime(item);
+    if (when) lines.push("- Время: " + when);
+    lines.push("");
+    if (item.summary) lines.push(String(item.summary), "");
+    (item.steps || []).forEach(function (s, i) {
+      lines.push("## Шаг " + (i + 1) + ": " + (s.title || s.tool || ""));
+      if (s.path) lines.push("Файл: " + s.path);
+      if (s.result) lines.push("```", String(s.result), "```");
+      if (s.diff) lines.push("```diff", String(s.diff), "```");
+      lines.push("");
+    });
+    return lines.join("\n");
+  }
+
+  function saveFile(name, text) {
+    var cap = window.Capacitor;
+    if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Filesystem) {
+      var Filesystem = cap.Plugins.Filesystem;
+      var Share = cap.Plugins.Share;
+      var encoded = btoa(unescape(encodeURIComponent(text)));
+      Filesystem.writeFile({ path: name, data: encoded, directory: "CACHE", encoding: "base64" })
+        .then(function (res) {
+          if (Share) return Share.share({ title: name, url: res.uri });
+        })
+        .then(function () { toast("Сохранено: " + name); })
+        .catch(function (e) { toast("Ошибка: " + e.message); });
+      return;
+    }
+    var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    toast("Скачано: " + name);
+  }
+
   function diffHtml(diff) {
     return String(diff).split("\n").map(function (line) {
       var cls = "";
@@ -99,6 +147,13 @@
     if (item.workdir) meta.push("<span>📁 " + esc(item.workdir) + "</span>");
     var when = formatTime(item);
     if (when) meta.push("<span>🕒 " + esc(when) + "</span>");
+    var files = Array.isArray(item.files) ? item.files : [];
+    var filesHtml = files.length
+      ? '<div class="files">' + files.map(function (f, idx) {
+          return '<div class="file-row"><span class="file-path">📄 ' + esc(f.path) + "</span>" +
+            '<button class="icon-btn sm" data-file="' + idx + '" aria-label="Скачать файл">⬇</button></div>';
+        }).join("") + "</div>"
+      : "";
     el.innerHTML =
       '<div class="card-head">' +
         '<div class="card-title">' + esc(item.title || "Задача WOSB Code") + "</div>" +
@@ -109,7 +164,21 @@
       (steps.length
         ? '<details class="steps"><summary>Шаги (' + steps.length + ")</summary>" +
           steps.map(function (s) { return renderStep(s || {}); }).join("") + "</details>"
-        : "");
+        : "") +
+      filesHtml +
+      '<div class="card-actions"><button class="ghost sm" data-report="1">⬇ Скачать отчёт</button></div>';
+
+    el.querySelectorAll("[data-report]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        saveFile("wosb-report-" + (item.id || Date.now()) + ".md", reportMarkdown(item));
+      });
+    });
+    el.querySelectorAll("[data-file]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var f = files[Number(btn.getAttribute("data-file"))] || {};
+        saveFile(safeName(f.path || "file.txt"), String(f.content || ""));
+      });
+    });
     return el;
   }
 
