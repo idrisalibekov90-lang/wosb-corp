@@ -300,7 +300,9 @@
   function checkWosbSession() {
     var status = $("wosbLoginStatus");
     if (!state.key) {
-      $("wosbEmail").value = state.email || "";
+      state.email = "";
+      localStorage.removeItem(LS.email);
+      $("wosbEmail").value = "";
       status.textContent = "WOSB ID не привязан — войдите по email или имени.";
       return;
     }
@@ -309,14 +311,22 @@
       var hasWosb = data.has_wosb_id;
       if (hasWosb === undefined) hasWosb = String(data.email || "").indexOf("@") > 0;
       if (!hasWosb) {
+        // Never keep a stale cached email when the server says no WOSB ID.
+        state.email = "";
+        localStorage.removeItem(LS.email);
+        $("wosbEmail").value = "";
         status.textContent = "Аккаунт без WOSB ID. Привяжите email на сайте ai.wosb-chat.us.ci.";
         return;
       }
-      state.email = data.email || state.email || "";
+      state.email = data.email || "";
       if (state.email) localStorage.setItem(LS.email, state.email);
       $("wosbEmail").value = state.email;
       status.textContent = "Вошли как " + (state.email || "WOSB ID");
     }).catch(function (err) {
+      // Server unreachable or session stale: drop stale cached email.
+      state.email = "";
+      localStorage.removeItem(LS.email);
+      $("wosbEmail").value = "";
       status.textContent = "Сессия WOSB ID не активна: " + err.message;
     });
   }
@@ -395,6 +405,7 @@
   if (!state.key) {
     openSettings();
   } else {
+    checkWosbSession();
     fetchFeed(true).then(startPolling);
   }
 })();
