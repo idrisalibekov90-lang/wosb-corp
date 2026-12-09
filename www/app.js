@@ -89,6 +89,27 @@
     return lines.join("\n");
   }
 
+  function downloadBlob(name, text) {
+    // Резервный способ: прямое скачивание через Blob-ссылку и <a download>.
+    var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  function isShareCancel(e) {
+    if (!e) return false;
+    var msg = e.message ? String(e.message) : String(e);
+    var name = e.name ? String(e.name) : "";
+    return name === "AbortError"
+      || /cancel+ed/i.test(msg)
+      || /abort/i.test(msg);
+  }
+
   function saveFile(name, text) {
     // Защита от нетекстового/бинарного контента.
     if (typeof text !== "string") {
@@ -103,27 +124,25 @@
       // Пишем как обычный UTF-8 текст. encoding: "base64" не поддерживается на текущей платформе.
       Filesystem.writeFile({ path: name, data: text, directory: "CACHE", encoding: "utf8" })
         .then(function (res) {
-          if (Share) return Share.share({ title: name, url: res.uri });
+          if (!Share) return null;
+          return Share.share({ title: name, url: res.uri });
         })
         .then(function () { toast("Сохранено: " + name); })
         .catch(function (e) {
-          var msg = e && e.message ? e.message : String(e);
+          // Пользователь закрыл системное окно «Поделиться» — это не ошибка.
+          if (isShareCancel(e)) return;
+          var msg = e && e.message ? String(e.message) : String(e);
           if (/base64|encoding/i.test(msg)) {
             toast("Ошибка: платформа не поддерживает данный тип кодирования файла.");
-          } else {
-            toast("Ошибка сохранения: " + msg);
+            return;
           }
+          // Резерв: если Web Share / нативное сохранение не сработало — качаем напрямую.
+          downloadBlob(name, text);
+          toast("Скачано: " + name);
         });
       return;
     }
-    var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    downloadBlob(name, text);
     toast("Скачано: " + name);
   }
 
