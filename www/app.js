@@ -90,17 +90,30 @@
   }
 
   function saveFile(name, text) {
+    // Защита от нетекстового/бинарного контента.
+    if (typeof text !== "string") {
+      toast("Ошибка: нельзя сохранить нетекстовый файл.");
+      return;
+    }
+
     var cap = window.Capacitor;
     if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Filesystem) {
       var Filesystem = cap.Plugins.Filesystem;
       var Share = cap.Plugins.Share;
-      var encoded = btoa(unescape(encodeURIComponent(text)));
-      Filesystem.writeFile({ path: name, data: encoded, directory: "CACHE", encoding: "base64" })
+      // Пишем как обычный UTF-8 текст. encoding: "base64" не поддерживается на текущей платформе.
+      Filesystem.writeFile({ path: name, data: text, directory: "CACHE", encoding: "utf8" })
         .then(function (res) {
           if (Share) return Share.share({ title: name, url: res.uri });
         })
         .then(function () { toast("Сохранено: " + name); })
-        .catch(function (e) { toast("Ошибка: " + e.message); });
+        .catch(function (e) {
+          var msg = e && e.message ? e.message : String(e);
+          if (/base64|encoding/i.test(msg)) {
+            toast("Ошибка: платформа не поддерживает данный тип кодирования файла.");
+          } else {
+            toast("Ошибка сохранения: " + msg);
+          }
+        });
       return;
     }
     var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
